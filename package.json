@@ -1,6 +1,6 @@
 {
   "name": "aether-forge",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
   "type": "module",
   "description": "Estúdio procedural de worldbuilding em Three.js",
@@ -8,7 +8,7 @@
     "dev": "node server.js",
     "start": "node server.js",
     "test": "node --test tests.js",
-    "check": "node --check main.js && node --check renderer.js && node --check terrain.js && node --check editor.js && node --check model.js && node --check utils.js"
+    "check": "node --check main.js && node --check renderer.js && node --check terrain.js && node --check editor.js && node --check model.js && node --check utils.js && node --check universe.js && node --check geography.js && node --check studio.js && node --check fallback.js && node --check sw.js"
   },
   "engines": { "node": ">=18" }
 }

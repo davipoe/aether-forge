@@ -71,3 +71,23 @@ select,input[type=number]{font:inherit;color:var(--text);width:100%;min-width:0;
 #recordForm .btn-row{margin-top:8px}.stat .value{max-width:160px;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:1100px){:root{--panelW:380px}.tab{font-size:9px}.tab .icon{width:16px;height:16px}}
 @media(max-width:720px){:root{--panelW:min(96vw,434px)}.panel-open #panel{width:min(94vw,434px)}.paint-hud{bottom:145px;left:14px;max-width:calc(100vw - 28px)}.panel-open .paint-hud{display:none}.tab{font-size:9.5px;padding:9px 2px}.brush-btn{min-height:44px}.form-grid{gap:9px}.stat .value{max-width:110px}.panel-open #viewport.painting canvas{cursor:default}}
+
+/* Studio 3.0 */
+:root{--panelW:462px}
+.tabs{overflow-x:auto;scrollbar-width:thin;scrollbar-color:#9485cc48 transparent;padding:0 11px 9px;flex-shrink:0;gap:4px}
+.tab{min-width:60px;flex:1 0 60px;padding:10px 4px;font-size:11px}.tab.active{position:relative}
+.section-title{font-size:16px}.section-desc{font-size:12px}.field-label,.hint{font-size:12px}
+#physicsPanel .form-grid{margin:8px 0}.metric-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:9px 0}.metric{padding:10px;border:1px solid #b6b0ff1c;background:#a28fff0c;border-radius:11px;display:flex;flex-direction:column;gap:5px}.metric strong{font-size:16px;font-family:"Space Grotesk",sans-serif}.metric small{color:var(--muted);font-size:11px}
+.map-legend{font-size:11px;color:#a6b3cd;margin:7px 0 10px}.galaxy-frame{background:radial-gradient(ellipse at center,#172034,#060912 80%);overflow:hidden;border:1px solid #c0b5ff24;border-radius:13px;margin:12px 0}.galaxy-frame canvas{display:block;width:100%;height:auto;touch-action:manipulation;cursor:pointer}
+.history-clock{background:linear-gradient(130deg,#a38fff12,#08111b);padding:14px;border:1px solid #ad9dff29;border-radius:13px}.history-clock>span{font-size:11px;color:var(--muted)}.history-clock>strong{display:block;font:600 36px "Space Grotesk",sans-serif;letter-spacing:-2px;color:#ede6ff;margin:2px 0 8px}.history-clock input[type=range]{margin:18px 0}.history-clock input[type=number]{font-size:16px}
+.record-row .record-info{cursor:default}.record-info strong{white-space:normal}.record-row.selected{border-color:#9e87f977;background:#a18bfc13}.record-link{background:none;color:inherit;text-align:left;flex:1;padding:0;min-width:0}.record-link span{display:block;color:var(--muted);font-size:11px;margin-top:4px}.record-link strong{display:block;font-size:13px}.record-link:hover strong{color:#c5afff}
+#encyclopediaResults .record-info span{white-space:normal}.galaxy-frame+#galaxyList{margin-top:9px}.search-preview{font-size:12px;line-height:1.5;color:#a6b3ce;overflow-wrap:anywhere}
+#createDialog select{font-size:14px}#createDialog input{margin-bottom:12px}#createParentWrap[hidden]{display:none}.section-heading-row h3{margin-bottom:0}
+#viewport.fallback canvas{width:100%;height:100%;touch-action:none}
+@media(max-width:1100px){:root{--panelW:400px}.tab{min-width:61px}.mode-btn{padding:8px 9px;gap:4px}}
+@media(max-width:720px){:root{--panelW:min(96vw,462px)}.panel-open #panel{width:min(96vw,462px);right:2vw;bottom:max(8px,env(safe-area-inset-bottom));}.tabbody{padding:14px}.tab{min-width:66px;font-size:12px;min-height:48px}.mode-btn{font-size:11px}.mode-switch{max-width:calc(100vw - 24px)}.field-label,.section-desc,.hint,.record-info span,.lore-btn{font-size:12px}.btn{min-height:44px;font-size:13px}.btn.small,.text-btn{min-height:38px;font-size:12px}input[type=text],input[type=number],select,textarea{font-size:16px!important}input[type=range]{height:8px;margin:15px 0 6px}input[type=range]::-webkit-slider-thumb{width:23px;height:23px}.record-row{min-height:50px}.system-controls .icon-btn{width:36px;height:36px}.panel-top{padding:14px 14px 10px}}
+/* Keep every tool discoverable on a phone: nine tabs in two visible rows. */
+.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));overflow:visible;gap:3px;padding:0 10px 8px}
+.tab{min-width:0;min-height:37px;flex:none;flex-direction:row;justify-content:center;gap:3px;padding:7px 2px;font-size:10px}
+.tab .icon{width:13px;height:13px}.tab span[data-icon]{line-height:0}
+@media(max-width:720px){.tabs{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.tab{min-height:43px;font-size:10px;flex-direction:column;gap:3px;padding:5px 2px}.tab .icon{width:16px;height:16px}}

@@ -4,11 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#04060d">
-<title>Aether Forge 2.0 — Worldbuilding Studio</title>
+<title>Aether Forge 3.0 — Worldbuilding Studio</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./styles.css">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./app-icon.svg" type="image/svg+xml">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
@@ -23,6 +24,7 @@
     <div class="mode-switch" role="group" aria-label="Modo de visualização">
       <button class="mode-btn active" id="modePlanet" aria-pressed="true"><span data-icon="planet"></span>Planeta</button>
       <button class="mode-btn" id="modeSystem" aria-pressed="false"><span data-icon="system"></span>Sistema solar</button>
+      <button class="mode-btn" id="modeGalaxy" aria-pressed="false"><span data-icon="sparkles"></span>Galáxia</button>
     </div>
     <div class="header-actions"><span class="save-indicator"><span class="dot"></span><span id="saveStatus">Armazenamento local</span></span><button class="icon-btn" id="togglePanel" aria-label="Ocultar painel" title="Ocultar painel" aria-expanded="true" aria-controls="panel"><span data-icon="panel"></span></button></div>
   </header>
@@ -32,7 +34,7 @@
     <div class="world-tag"><span class="dot"></span><span id="worldType">Mundo oceânico</span></div>
   </div>
   <aside id="panel" aria-label="Editor de mundos">
-    <div class="panel-top"><div><h2>Forja de mundos <span class="version">2.0</span></h2><p>Edite e explore seu universo.</p></div><button class="icon-btn" id="newWorld" aria-label="Criar novo planeta" title="Criar novo planeta"><span data-icon="plus"></span></button></div>
+    <div class="panel-top"><div><h2>Forja de mundos <span class="version">3.0</span></h2><p>Edite e explore seu universo.</p></div><button class="icon-btn" id="newWorld" aria-label="Criar novo planeta" title="Criar novo planeta"><span data-icon="plus"></span></button></div>
     <nav class="tabs" aria-label="Editor" role="tablist">
       <button class="tab active" data-tab="moldar" role="tab" aria-selected="true" aria-controls="moldar" id="tab-moldar"><span data-icon="sparkles"></span>Moldar</button>
       <button class="tab" data-tab="appearance" role="tab" aria-selected="false" aria-controls="appearance" id="tab-appearance"><span data-icon="sliders"></span>Aparência</button>
@@ -40,6 +42,9 @@
       <button class="tab" data-tab="civilization" role="tab" aria-selected="false" aria-controls="civilization" id="tab-civilization"><span data-icon="people"></span>Sociedades</button>
       <button class="tab" data-tab="lore" role="tab" aria-selected="false" aria-controls="lore" id="tab-lore"><span data-icon="book"></span>Lore</button>
       <button class="tab" data-tab="system" role="tab" aria-selected="false" aria-controls="system" id="tab-system"><span data-icon="system"></span>Sistema</button>
+      <button class="tab" data-tab="cosmos" role="tab" aria-selected="false" aria-controls="cosmos" id="tab-cosmos"><span data-icon="sparkles"></span>Cosmos</button>
+      <button class="tab" data-tab="history" role="tab" aria-selected="false" aria-controls="history" id="tab-history"><span data-icon="clock"></span>História</button>
+      <button class="tab" data-tab="encyclopedia" role="tab" aria-selected="false" aria-controls="encyclopedia" id="tab-encyclopedia"><span data-icon="book"></span>Arquivo</button>
     </nav>
     <div class="tabbody" id="tabbody">
       <section class="tab-page active" id="moldar" role="tabpanel" aria-labelledby="tab-moldar">
@@ -61,6 +66,7 @@
       <section class="tab-page" id="appearance" role="tabpanel" aria-labelledby="tab-appearance" hidden>
         <h3 class="section-title"><span data-icon="sliders"></span>Parâmetros planetários</h3>
         <p class="section-desc">Ajuste a geografia, o clima e a composição visual do seu mundo.</p>
+        <div id="physicsPanel"></div>
         <div class="section-heading-row"><span class="eyebrow">Superfície & clima</span></div><div id="sliders"></div>
         <div class="quality-control"><label for="detailQuality">Resolução da superfície</label><select id="detailQuality"><option value="low">Leve (768 px)</option><option value="medium">Equilibrada (1024 px)</option><option value="high">Alta (1536 px)</option></select></div>
         <div class="toggle-line"><div><strong>Luzes urbanas</strong><p>Cidades luminosas no hemisfério noturno.</p></div><button type="button" class="switch" role="switch" id="nightToggle" aria-label="Luzes urbanas" aria-checked="true"></button></div>
@@ -73,7 +79,9 @@
       <section class="tab-page" id="geography" role="tabpanel" aria-labelledby="tab-geography" hidden>
         <h3 class="section-title"><span data-icon="map"></span>Atlas & geografia</h3>
         <p class="section-desc">Pinte o relevo e as regiões diretamente no globo ou no mapa plano.</p>
+        <label class="field-label" for="atlasLayer">Camada do mapa</label><select id="atlasLayer"></select><p class="map-legend" id="mapLegend"></p>
         <div class="atlas-frame"><canvas id="atlasCanvas" width="640" height="320" aria-label="Mapa geográfico editável"></canvas><div class="atlas-caption"><span>Projeção equiretangular</span><button id="toggleAtlasGrid" class="text-btn" aria-pressed="false">Grade</button></div></div>
+        <div class="btn-row" style="margin-top:8px"><button class="btn small" id="autoMountains">Gerar cordilheiras</button><button class="btn small" id="autoRivers">Gerar rios</button></div><div class="spacer"></div><button class="btn small" id="autoGeology">Gerar vulcões e zonas sísmicas</button><p class="hint" id="geologyStats"></p><div id="regionReadout" class="hint">Toque no mapa para inspecionar coordenadas.</div>
         <div class="section-heading-row"><span class="eyebrow">Ferramentas</span><span id="geoCount" class="muted">0 traços</span></div>
         <div id="brushes" class="brush-grid"></div>
         <div class="slider-group"><div class="slider-head"><label for="brushSize">Tamanho do pincel</label><output id="brushSizeValue">25</output></div><input id="brushSize" type="range" min="4" max="80" value="25"></div>
@@ -105,14 +113,41 @@
         <p class="section-desc" id="systemDesc">Os mundos adicionados aparecem em órbita ao redor da estrela.</p>
         <div class="btn-row"><button class="btn small" id="systemView"><span data-icon="system"></span>Ver órbitas</button><button class="btn small" id="newSystemWorld"><span data-icon="plus"></span>Novo mundo</button></div>
         <div class="system-list" id="systemList"></div>
-        <button class="btn" id="saveCurrent"><span data-icon="plus"></span>Adicionar planeta atual</button>
+        <button class="btn" id="createCelestial"><span data-icon="plus"></span>Criar corpo celeste</button><div class="spacer"></div><button class="btn" id="saveCurrent"><span data-icon="plus"></span>Adicionar planeta atual</button>
         <div class="line"></div>
         <details class="fold" open><summary><span data-icon="sparkles"></span>Estrela central</summary><div id="starControls" class="fold-body"></div></details>
         <details class="fold" open><summary><span data-icon="system"></span>Órbita do planeta atual</summary><div id="orbitControls" class="fold-body"></div></details>
         <details class="fold" open><summary><span data-icon="moon"></span>Luas</summary><div class="fold-body"><div id="moonList" class="record-list"></div><button id="addMoon" class="btn small"><span data-icon="plus"></span>Adicionar lua</button></div></details>
         <details class="fold"><summary><span data-icon="asteroids"></span>Cinturão de asteroides</summary><div id="beltControls" class="fold-body"></div></details>
         <div class="line"></div><button class="btn primary" id="exportUniverse"><span data-icon="download"></span>Exportar universo (.json)</button>
+        <div class="spacer"></div><button class="btn" id="installApp">Instalar aplicativo</button><div class="spacer"></div><div class="btn-row"><button class="btn small" id="captureWorld">Capturar imagem</button><button class="btn small" id="backupWorld">Backup local</button></div><p class="hint" id="offlineStatus">Preparando modo offline…</p>
         <p class="hint">O arquivo preserva os parâmetros de aparência, as sementes procedurais, o lore e o rascunho atual.</p>
+      </section>
+      <section class="tab-page" id="cosmos" role="tabpanel" aria-labelledby="tab-cosmos" hidden>
+        <h3 class="section-title">Atlas galáctico</h3><p class="section-desc">Crie sistemas, viaje entre eles e adicione objetos em órbita.</p>
+        <div class="galaxy-frame"><canvas id="galaxyCanvas" width="640" height="370" aria-label="Mapa de sistemas estelares"></canvas></div>
+        <div class="btn-row"><button class="btn small" id="galaxyView">Ver galáxia</button><button class="btn primary small" id="newStarSystem">Novo sistema</button></div>
+        <div class="record-list" id="galaxyList"></div>
+        <div class="line"></div><div class="section-heading-row"><h3 class="section-title" id="cosmosTitle">Corpos celestes</h3><button class="text-btn" id="addCelestial">+ Criar</button></div>
+        <div id="celestialList" class="record-list"></div>
+        <p class="hint">Selecione um planeta ou satélite para editar. As escalas orbitais são artísticas.</p>
+      </section>
+      <section class="tab-page" id="history" role="tabpanel" aria-labelledby="tab-history" hidden>
+        <h3 class="section-title">Evolução histórica</h3><p class="section-desc">Avance o tempo para observar população e tecnologia das nações cadastradas. Os eventos alteram o cenário sem sobrescrever os dados-base.</p>
+        <div class="history-clock"><span id="historyEra"></span><strong id="historyYear">1250</strong><div class="btn-row"><button class="btn small" id="historyBack">−100</button><button class="btn primary small" id="historyPlay">▶ Simular</button><button class="btn small" id="historyForward">+100</button></div><input type="range" id="historySlider" min="-1000" max="5000" step="10"><label class="field-label" for="historyInput">Ano exato</label><input type="number" id="historyInput" min="-10000" max="100000" step="1"></div>
+        <div id="historyStats" class="civil-summary"></div><button class="btn small" id="politicalHistory">Ver mapa político</button>
+        <div id="historyNations" class="record-list"></div><div class="line"></div>
+        <div class="section-heading-row"><h3 class="section-title">Eventos históricos</h3><button class="text-btn" id="addHistoryEvent">+ Evento</button></div>
+        <div id="historyEvents" class="record-list"></div><button class="btn" id="generateHistory">Criar uma cronologia inicial</button><p class="hint">Simulação simplificada, determinística, com crescimento exponencial limitado e efeitos de eventos.</p>
+      </section>
+      <section class="tab-page" id="encyclopedia" role="tabpanel" aria-labelledby="tab-encyclopedia" hidden>
+        <h3 class="section-title">Arquivo do universo</h3><p class="section-desc">Pesquise registros, explore vínculos e exporte a enciclopédia.</p>
+        <label class="field-label" for="encyclopediaSearch">Pesquisar no universo</label><input type="text" id="encyclopediaSearch" placeholder="Nação, personagem, planeta, lore…">
+        <div class="galaxy-frame"><canvas id="relationCanvas" width="640" height="330" aria-label="Grafo de vínculos do mundo atual"></canvas></div>
+        <div id="encyclopediaResults" class="record-list"></div><button class="btn primary" id="exportEncyclopedia">Exportar enciclopédia (.md)</button>
+        <div class="line"></div><h3 class="section-title">Calendário e unidades</h3><div id="calendarControls" class="form-grid"></div>
+        <div class="line"></div><h3 class="section-title">Colaboração por arquivos</h3><p class="section-desc">Importe os sistemas de outro criador preservando seus sistemas atuais.</p>
+        <label class="btn" for="mergeFile">Mesclar universo JSON</label><input type="file" id="mergeFile" accept=".json,application/json" hidden><div class="spacer"></div><label class="btn" for="importFile">Substituir a partir de JSON</label><input type="file" id="importFile" accept=".json,application/json" hidden><div class="spacer"></div><button class="btn" id="restoreBackup">Restaurar backup local</button>
       </section>
     </div>
     <div id="appearanceActions" hidden><button class="btn primary" id="addSystem"><span data-icon="plus"></span><span id="addLabel">Adicionar ao sistema</span></button></div>
@@ -125,6 +160,7 @@
     <div class="viewport-tools"><button class="icon-btn active" id="pauseRotation" aria-label="Pausar movimento" title="Pausar movimento"><span data-icon="pause"></span></button><button class="icon-btn" id="resetCamera" aria-label="Restaurar câmera" title="Restaurar câmera"><span data-icon="target"></span></button><button class="icon-btn" id="fullscreen" aria-label="Tela cheia" title="Tela cheia"><span data-icon="expand"></span></button></div>
   </div>
   <div class="toast-region" id="toasts" role="status" aria-live="polite"></div>
+  <dialog id="createDialog"><form id="createForm"><h3>Criar corpo celeste</h3><label class="field-label" for="createKind">Tipo de objeto</label><select id="createKind"></select><div class="spacer"></div><label class="field-label" for="createName">Nome</label><input id="createName" type="text" required maxlength="65"><div id="createParentWrap" hidden><label class="field-label" for="createParent">Orbita ao redor de</label><select id="createParent"></select></div><p class="hint" id="createHint"></p><div class="btn-row"><button type="button" class="btn" id="closeCreate">Cancelar</button><button type="submit" class="btn primary">Criar</button></div></form></dialog>
   <dialog id="recordDialog"><form id="recordForm"><h3 id="recordTitle">Editar registro</h3><div id="recordFields" class="form-grid"></div><div class="btn-row"><button type="button" class="btn" id="recordCancel">Cancelar</button><button type="submit" class="btn primary">Salvar</button></div></form></dialog>
   <dialog id="dialog"><form id="dialogForm"><h3 id="dialogTitle"></h3><p id="dialogText"></p><input id="dialogInput" type="text" maxlength="55" hidden><div class="btn-row"><button type="button" class="btn" id="dialogCancel">Cancelar</button><button type="submit" id="dialogConfirm" class="btn primary">Confirmar</button></div></form></dialog>
 </div>

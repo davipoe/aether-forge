@@ -1,5 +1,6 @@
 import {clamp,mix,smooth} from './utils.js';
 import {textureWidth,uvFromLatLon} from './model.js';
+import {buildLayer,geographyOverlay} from './geography.js';
 /* Ruído 3D em coordenadas esféricas: longitude sem costura e polos contínuos. */
 export function random(seed){return ()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};}
 export function noiseFactory(seed){
@@ -82,6 +83,7 @@ export function makeTerrain(p,w=textureWidth(p.quality),h=w/2,extra=true){
   const {elevation,detail,moisture,lat,hist,total}=terrainFields(p.seed,w,h);
   const threshold=oceanThreshold(hist,total,p.oceanLevel);
   const edits=rasterizeEdits(p.geoEdits,w,h);
+  const layer=buildLayer(p),gas=['gas','icegiant'].includes(p.kind),art=p.kind==='artificial';
   const map=canvas(w,h),ctx=map.getContext('2d'),img=ctx.createImageData(w,h),data=img.data;
   const bump=extra?canvas(w,h):null,spec=extra?canvas(w,h):null,bctx=bump?.getContext('2d'),sctx=spec?.getContext('2d'),bimg=bctx?.createImageData(w,h),simg=sctx?.createImageData(w,h);
   const night=extra?canvas(w,h):null,nctx=night?.getContext('2d'),nimg=nctx?.createImageData(w,h);
@@ -89,7 +91,8 @@ export function makeTerrain(p,w=textureWidth(p.quality),h=w/2,extra=true){
   const sand=lerpColor(land,[205,163,104],.65),darkLand=lerpColor(land,[18,28,34],.25),deep=lerpColor(ocean,[3,12,33],.43),shelf=lerpColor(ocean,[73,183,189],.38);
   for(let y=0;y<h;y++){const polar=lat[y];for(let x=0;x<w;x++){
     const j=y*w+x,k=j*4,e=elevation[j]+edits.delta[j],d=detail[j],m=moisture[j],height=e-threshold;let col,specular=12;
-    const heat=p.temperature+.27-.86*Math.pow(polar,1.6)-Math.max(0,height)*.65+(m-.5)*.18;
+    const seasonal=Math.sin((p.season||0)*2*Math.PI)*Math.sin((p.axialTilt||0)*Math.PI/180)*Math.cos(y/(h-1)*Math.PI)*.28;
+    const heat=p.temperature+.27-.86*Math.pow(polar,1.6)-Math.max(0,height)*.65+(m-.5)*.18+seasonal;
     const ice=smooth(.065,-.13,heat+(d-.5)*.11);
     if(height<0){
       col=lerpColor(deep,ocean,smooth(-.23,-.035,height));col=lerpColor(col,shelf,smooth(-.065,-.008,height));const waterDetail=(d-.5)*13;col=col.map(v=>v+waterDetail);specular=65+Math.round(60*smooth(-.15,0,height));
@@ -111,6 +114,9 @@ export function makeTerrain(p,w=textureWidth(p.quality),h=w/2,extra=true){
     if(edits.border[j]){const c=edits.borderRGB[j];col=lerpColor(col,[(c>>16)&255,(c>>8)&255,c&255],edits.border[j]/255*.96);}
     // Microcontraste de encostas; a textura bump produz o relevo iluminado de verdade.
     if(height>0&&p.relief>0){const neighbor=y*w+((x+1)%w),slope=e-(elevation[neighbor]+edits.delta[neighbor]);col=col.map(v=>v+clamp(slope*840,-24,24)*p.relief);}
+    if(gas){const band=(Math.sin(y/h*42+(m-.5)*4)+Math.sin(y/h*91)*.35)*.5+.5;col=lerpColor(ocean,land,clamp(band));col=col.map(v=>v+(d-.5)*56);const spot=Math.hypot((x/w-.69)*5,(y/h-.55)*12);if(spot<.7)col=lerpColor(col,land,.65*(1-spot));}
+    if(art){const grid=Math.max(Math.pow(Math.abs(Math.sin(x/w*100*Math.PI)),35),Math.pow(Math.abs(Math.sin(y/h*54*Math.PI)),32));col=lerpColor(col,[135,193,217],grid*.7);}
+    col=layer(x/w,y/h,height,heat,m,col);
     data[k]=clamp(col[0],0,255);data[k+1]=clamp(col[1],0,255);data[k+2]=clamp(col[2],0,255);data[k+3]=255;
     if(extra){const relief=height>0?clamp(height*2.6+d*.22+Math.max(0,edits.delta[j])*.9):0, bv=30+relief*220;for(let c=0;c<3;c++){bimg.data[k+c]=bv;simg.data[k+c]=specular;}bimg.data[k+3]=simg.data[k+3]=255;
       // O mapa emissivo é separado; o shader mascara o hemisfério iluminado.
@@ -121,7 +127,7 @@ export function makeTerrain(p,w=textureWidth(p.quality),h=w/2,extra=true){
       nimg.data[k]=l;nimg.data[k+1]=Math.round(l*.72);nimg.data[k+2]=Math.round(l*.32);nimg.data[k+3]=255;
     }
   }}
-  ctx.putImageData(img,0,0);if(extra){
+  ctx.putImageData(img,0,0);geographyOverlay(ctx,p,w,h);if(extra){
     bctx.putImageData(bimg,0,0);sctx.putImageData(simg,0,0);nctx.putImageData(nimg,0,0);
     if(p.nightLights)for(const city of p.civilizations?.cities||[]){
       const {u,v}=uvFromLatLon(city.latitude,city.longitude),size=clamp(2+Math.log10(Math.max(1,city.population))*1.05,3,12)*w/1024;

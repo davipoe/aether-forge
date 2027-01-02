@@ -6,14 +6,20 @@ const formatInt=n=>new Intl.NumberFormat('pt-BR').format(n||0);
 function element(tag,className,text){const e=document.createElement(tag);if(className)e.className=className;if(text!==undefined)e.textContent=text;return e;}
 function iconButton(name,label,fn){const b=element('button','icon-btn');b.type='button';b.title=label;b.setAttribute('aria-label',label);b.innerHTML=icon(name);b.onclick=fn;return b;}
 const civilFields = {
-  nations:[['name','Nome','text'],['population','População','number',0,1e12,1],['government','Governo','text'],['color','Cor no mapa','color'],['description','Descrição','textarea']],
+  nations:[['name','Nome','text'],['population','População inicial','number',0,1e12,1],['government','Governo','text'],['capital','Capital (nome da cidade)','text'],['flag','Bandeira / símbolo','text'],['economy','Economia','text'],['language','Idioma','text'],['founded','Ano de fundação','number',-10000,100000,1],['growth','Crescimento anual (%)','number',-2,2,.01],['technology','Índice tecnológico','number',0,10,.1],['latitude','Latitude da capital','number',-90,90,.01],['longitude','Longitude da capital','number',-180,180,.01],['color','Cor no mapa','color'],['description','Descrição','textarea']],
   cities:[['name','Nome','text'],['nationId','Nação','nation'],['population','População','number',0,1e12,1],['latitude','Latitude (°)','number',-90,90,.01],['longitude','Longitude (°)','number',-180,180,.01],['description','Descrição','textarea']],
   species:[['name','Nome','text'],['population','População','number',0,1e12,1],['habitat','Habitat','text'],['description','Descrição','textarea']],
   religions:[['name','Nome','text'],['followers','Seguidores','number',0,1e12,1],['tradition','Tradição / doutrina','text'],['description','Descrição','textarea']],
-  conflicts:[['name','Nome','text'],['parties','Partes envolvidas','text'],['era','Período','text'],['status','Situação','select',['Latente','Ativo','Encerrado']],['description','Descrição','textarea']],
+  conflicts:[['name','Nome','text'],['parties','Partes envolvidas','text'],['era','Período','text'],['year','Ano de início','number',-10000,100000,1],['endYear','Ano de término','number',-10000,100000,1],['nationId','Primeira nação','nation'],['destinationId','Segunda nação','nation'],['loss','Impacto populacional (0–0,9)','number',0,.9,.01],['status','Situação','select',['Latente','Ativo','Encerrado']],['description','Descrição','textarea']],
   eras:[['name','Nome','text'],['start','Ano inicial','number',-1e9,1e9,1],['end','Ano final','number',-1e9,1e9,1],['description','Eventos e contexto','textarea']]
 };
-const moonFields=[['name','Nome','text'],['size','Raio relativo','number',.08,.52,.01],['distance','Distância orbital','number',2.8,9,.1],['speed','Velocidade orbital','number',0,3,.05],['inclination','Inclinação (°)','number',-45,45,1],['color','Cor','color']];
+for(const [key,label] of [['characters','Papel / profissão'],['organizations','Tipo de organização'],['languages','Família linguística'],['technologies','Área tecnológica'],['diplomacy','Tipo de relação'],['trade','Mercadoria / rota'],['migration','Motivo da migração']]){
+  civilFields[key]=[['name','Nome','text'],['nationId','Nação','nation'],['category',label,'text'],['related','Vínculos / destino','text'],['year','Ano de origem','number',-10000,100000,1],['description','Descrição','textarea']];
+  if(key==='trade')civilFields[key].splice(4,0,['latitude','Latitude de origem','number',-90,90,.01],['longitude','Longitude de origem','number',-180,180,.01],['endLatitude','Latitude de destino','number',-90,90,.01],['endLongitude','Longitude de destino','number',-180,180,.01]);
+}
+civilFields.characters.splice(4,0,['parentA','Progenitor / vínculo familiar 1','text'],['parentB','Progenitor / vínculo familiar 2','text']);
+civilFields.migration.splice(3,0,['destinationId','Nação de destino','nation'],['people','Pessoas migrantes','number',0,1e12,1]);
+const moonFields=[['name','Nome','text'],['size','Raio relativo','number',.08,.52,.01],['distance','Distância orbital','number',2.8,9,.1],['speed','Velocidade orbital','number',0,3,.05],['inclination','Inclinação (°)','number',-45,45,1],['eccentricity','Excentricidade','number',0,.72,.01],['kind','Composição','select',[['rocky','Rochosa'],['ice','Gelada'],['volcanic','Vulcânica'],['artificial','Artificial']]],['color','Cor','color']];
 
 export function createTools(ctx){
   let brush='navigate',brushSize=.025,brushStrength=.7,grid=false,atlasImage=null,stroke=null,redo=[],worldRef=null,civilKey='nations',recordCommit=null;
@@ -102,7 +108,7 @@ export function createTools(ctx){
       let input;if(type==='textarea'){input=element('textarea');input.rows=3;input.maxLength=10000;}
       else if(type==='select'||type==='nation'){
         input=element('select');
-        const options=type==='nation'?[['','Sem nação'],...ctx.current.civilizations.nations.map(n=>[n.id,n.name])]:a.map(v=>[v,v]);
+        const options=type==='nation'?[['','Sem nação'],...ctx.current.civilizations.nations.map(n=>[n.id,n.name])]:a.map(v=>Array.isArray(v)?v:[v,v]);
         for(const [value,text] of options){const opt=element('option',null,text);opt.value=value;input.append(opt);}
       }else{input=element('input');input.type=type;if(type==='number'){input.min=a;input.max=b;input.step=c;input.required=true;}else if(type==='text'){input.maxLength=200;if(key==='name')input.required=true;}}
       input.name=key;input.value=record[key]??(type==='color'?'#f0bf75':type==='number'?0:'');row.append(input);$('recordFields').append(row);
@@ -115,7 +121,7 @@ export function createTools(ctx){
     e.preventDefault();const result={};
     for(const input of $('recordFields').querySelectorAll('input,textarea,select'))result[input.name]=input.type==='number'?Number(input.value):input.value.trim();
     if(!result.name){ctx.notify('Informe um nome válido.',true);return;}
-    if('start'in result&&result.end<result.start){ctx.notify('O fim da era deve ser igual ou posterior ao início.',true);return;}
+    if(('start'in result&&result.end<result.start)||('endYear'in result&&result.endYear<result.year)){ctx.notify('O fim da era deve ser igual ou posterior ao início.',true);return;}
     const commit=recordCommit;recordCommit=null;$('recordDialog').close();commit?.(result);
   };
   const civilSubtitle=(key,r)=>{
@@ -126,6 +132,7 @@ export function createTools(ctx){
       case 'religions':return formatInt(r.followers)+' seguidores'+(r.tradition?' · '+r.tradition:'');
       case 'conflicts':return r.status+(r.parties?' · '+r.parties:'');
       case 'eras':return r.start+' — '+r.end;
+      default:return [r.category,r.related,r.year!=null?'Ano '+r.year:''].filter(Boolean).join(' · ')||'Registro';
     }
   };
   async function removeCivil(key,id){
@@ -133,17 +140,17 @@ export function createTools(ctx){
     if(!await ctx.ask({title:'Excluir '+item.name+'?',text:'Este registro será removido do planeta atual.',action:'Excluir',danger:true}))return;
     ctx.current.civilizations[key]=arr.filter(r=>r.id!==id);
     if(key==='nations')for(const city of ctx.current.civilizations.cities)if(city.nationId===id)city.nationId='';
-    ctx.change(key==='cities'?'terrain':'data');renderCivil();drawAtlas();
+    ctx.change(['cities','nations','trade','migration','conflicts'].includes(key)?'terrain':'data');renderCivil();drawAtlas();
   }
   function openCivil(key,record=null,initial={}){
     if(!record&&ctx.current.civilizations[key].length>=200){ctx.notify('Limite de 200 registros nesta categoria.',true);return;}
-    const defaults={id:uid(),name:'',description:'',population:0,followers:0,government:'',color:'#f0bf75',nationId:'',latitude:0,longitude:0,habitat:'',tradition:'',parties:'',era:'',status:'Latente',start:0,end:0,...initial};
+    const defaults={id:uid(),name:'',description:'',population:0,followers:0,government:'',color:'#f0bf75',nationId:'',latitude:0,longitude:0,habitat:'',tradition:'',parties:'',era:'',status:'Latente',start:0,end:0,founded:0,growth:.12,technology:1,year:0,...initial};
     const source=record||defaults;
     editRecord((record?'Editar':'Adicionar')+' · '+CIVIL_SECTIONS.find(([k])=>k===key)[1],civilFields[key],source,values=>{
       const list=ctx.current.civilizations[key],item={id:source.id,...values};
       if(record){const i=list.findIndex(x=>x.id===record.id);if(i>=0)list[i]=item;}
       else list.push(item);
-      ctx.change(key==='cities'?'terrain':'data');renderCivil();drawAtlas();ctx.notify(item.name+' salvo.');
+      ctx.change(['cities','nations','trade','migration','conflicts'].includes(key)?'terrain':'data');renderCivil();drawAtlas();ctx.notify(item.name+' salvo.');
     });
   }
   for(const [key,label] of CIVIL_SECTIONS){const b=element('button','lore-btn',label);b.dataset.civil=key;b.onclick=()=>{civilKey=key;renderCivil();};$('civilTabs').append(b);}
@@ -211,5 +218,5 @@ export function createTools(ctx){
     starName.value=ctx.star.name;starColor.value=ctx.star.color;beltButton.setAttribute('aria-checked',String(ctx.star.belt));
   }
   function selectTab(tab){if(tab==='geography'){if(ctx.mode!=='planet')ctx.setMode('planet');drawAtlas();}syncPaint();if(tab==='civilization')renderCivil();if(tab==='system')sync();}
-  return {sync,selectTab,isPaintActive,startPaint,movePaint,endPaint,setMap,syncPaint,drawAtlas,getBrush:()=>brush,getSize:()=>brushSize};
+  return {sync,selectTab,openCivil,openMoon,editRecord,renderMoons,renderCivil,isPaintActive,startPaint,movePaint,endPaint,setMap,syncPaint,drawAtlas,getBrush:()=>brush,getSize:()=>brushSize};
 }

@@ -4,6 +4,7 @@ export const mix = (a,b,t) => a+(b-a)*t;
 export const smooth = (a,b,v) => {const x=clamp((v-a)/(b-a));return x*x*(3-2*x)};
 export const uid = () => globalThis.crypto?.randomUUID?.() || ('world-'+Date.now()+'-'+Math.random().toString(36).slice(2));
 const icons = {
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   map:'<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3ZM9 3v15m6-12v15"/>',
   people:'<circle cx="9" cy="7" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20v-3a6 6 0 0 1 12 0v3m1-5a4 4 0 0 1 5 4v1"/>',
   moon:'<path d="M20 15a9 9 0 0 1-11-11A9 9 0 1 0 20 15Z"/>',

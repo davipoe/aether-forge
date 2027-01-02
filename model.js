@@ -1,7 +1,8 @@
 import {clamp,uid} from './utils.js';
+import {DEFAULT_PHYSICS,normalizePhysics,normalizeHistory,kindName,applyWorldPreset} from './universe.js';
 export const LORE = [['summary','Resumo'],['biomes','Biomas'],['culture','Cultura / Noções'],['mythology','Mitologia'],['timeline','Linha do tempo']];
 export const DEFAULT = {
-  id:null,name:'Néria',seed:47219,prompt:'',oceanLevel:.67,temperature:.43,cloudDensity:.56,landColor:'#537a68',oceanColor:'#16476f',atmosphereColor:'#71b9ff',rings:false,ringColor:'#b6a0eb',rotationSpeed:.65,stormIntensity:.28,atmosphereDensity:.65,relief:.65,nightLights:true,cityDensity:.27,quality:'medium',orbitRadius:0,orbitSpeed:1,orbitInclination:0,planetSize:1,geoEdits:[],moons:[],civilizations:emptyCivilizations(),
+  ...DEFAULT_PHYSICS,history:normalizeHistory(),geology:[],id:null,name:'Néria',seed:47219,prompt:'',oceanLevel:.67,temperature:.43,cloudDensity:.56,landColor:'#537a68',oceanColor:'#16476f',atmosphereColor:'#71b9ff',rings:false,ringColor:'#b6a0eb',rotationSpeed:.65,stormIntensity:.28,atmosphereDensity:.65,relief:.65,nightLights:true,cityDensity:.27,quality:'medium',orbitRadius:0,orbitSpeed:1,orbitInclination:0,planetSize:1,geoEdits:[],moons:[],civilizations:emptyCivilizations(),
   lore:{summary:'Néria é um mundo de mares profundos e continentes recortados por cordilheiras. Sob a luz azul da manhã, arquipélagos cobertos de vegetação cercam oceanos quase inexplorados.',biomes:'Grandes oceanos temperados, arquipélagos tropicais, planícies verdes e geleiras nas regiões polares. As correntes oceânicas regulam os ciclos climáticos.',culture:'Habitantes das ilhas navegam entre cidades portuárias e preservam mapas das correntes ancestrais. O estudo do céu orienta a agricultura e as viagens.',mythology:'Segundo a tradição, a primeira ilha emergiu do canto de uma estrela refletida no mar.',timeline:'Era das Marés — formação dos primeiros arquipélagos.\nEra das Rotas — fundação das cidades costeiras.'}
 };
 export const clone = x => JSON.parse(JSON.stringify(x));
@@ -24,10 +25,11 @@ export function normalizePlanet(raw,base=DEFAULT,keepId=false){
   p.quality=['low','medium','high'].includes(raw.quality)?raw.quality:base.quality;
   p.geoEdits=normalizeEdits(raw.geoEdits??base.geoEdits);p.moons=normalizeMoons(raw.moons??base.moons);
   p.civilizations=normalizeCivilizations(raw.civilizations??base.civilizations);
+  Object.assign(p,normalizePhysics(raw,base));p.history=normalizeHistory(raw.history??base.history);p.geology=(Array.isArray(raw.geology??base.geology)?(raw.geology??base.geology):[]).filter(g=>g&&['volcano','quake'].includes(g.kind)).slice(0,80).map(g=>({kind:g.kind,u:validNum(g.u,.5),v:validNum(g.v,.5),strength:validNum(g.strength,.5),name:str(g.name,'Evento geológico',70)}));
   return p;
 }
 
-export function worldClass(p){if(p.temperature<.23)return 'Mundo glacial';if(p.temperature>.76&&p.oceanLevel<.4)return 'Mundo desértico';if(p.oceanLevel>.78)return 'Mundo oceânico';if(p.oceanLevel<.25)return 'Mundo árido';if(p.temperature>.7)return 'Mundo tropical';return 'Mundo temperado';}
+export function worldClass(p){if(p.kind&&p.kind!=='terrestrial')return kindName(p.kind);if(p.temperature<.23)return 'Mundo glacial';if(p.temperature>.76&&p.oceanLevel<.4)return 'Mundo desértico';if(p.oceanLevel>.78)return 'Mundo oceânico';if(p.oceanLevel<.25)return 'Mundo árido';if(p.temperature>.7)return 'Mundo tropical';return 'Mundo temperado';}
 
 function hashText(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>1;}
 export function localConcept(prompt,current){
@@ -55,6 +57,7 @@ export function localConcept(prompt,current){
   if(has('civiliz','cidade','metropole','urban','city','cities')){p.nightLights=true;p.cityDensity=Math.max(p.cityDensity,.34);}
   if(has('tempestad','ciclone','storm','furacao')){p.stormIntensity=.9;p.cloudDensity=Math.max(p.cloudDensity,.7);}
   if(has('rotacao lenta','slow rotation'))p.rotationSpeed=.22;if(has('rotacao rapida','fast rotation'))p.rotationSpeed=1.5;
+  if(has('gasoso','gigante gasoso','gas giant'))Object.assign(p,applyWorldPreset(p,'gas'));else if(has('planeta anao','dwarf planet'))Object.assign(p,applyWorldPreset(p,'dwarf'));else if(has('gigante de gelo','ice giant'))Object.assign(p,applyWorldPreset(p,'icegiant'));else if(has('mundo artificial','planeta artificial'))Object.assign(p,applyWorldPreset(p,'artificial'));else if(has('vulcan','lava','magma'))p.kind='lava';else if(has('gelad','glacial','frozen'))p.kind='ice';else if(has('ocean','submers'))p.kind='ocean';else if(has('desert','arido'))p.kind='desert';else p.kind='terrestrial';
   p.lore={summary:p.name+' é um '+worldClass(p).toLowerCase()+' moldado pela seguinte visão: '+prompt.trim().replace(/[.!?]+$/,'')+'. Sua geografia, seu clima e sua história evoluíram em conjunto, dando origem a paisagens singulares.',biomes:biomes+'. As zonas climáticas variam conforme a latitude, a altitude e as correntes dominantes.',culture,mythology:myth,timeline:'Era da Formação — resfriamento da crosta e formação da atmosfera.\nEra da Vida — surgem ecossistemas adaptados ao clima.\nEra das Civilizações — '+event};
   return p;
 }
@@ -68,10 +71,10 @@ export const BRUSHES = [
 ];
 export const CIVIL_SECTIONS = [
   ['nations','Nações'],['cities','Cidades'],['species','Espécies'],['religions','Religiões'],
-  ['conflicts','Conflitos'],['eras','Eras']
+  ['conflicts','Conflitos'],['eras','Eras'],['characters','Personagens'],['organizations','Organizações'],['languages','Idiomas'],['technologies','Tecnologias'],['trade','Rotas comerciais'],['diplomacy','Diplomacia'],['migration','Migrações']
 ];
 export const DEFAULT_STAR = {name:'Aether',color:'#ffb66d',size:1,luminosity:1,belt:false,beltRadius:9,beltWidth:1.8,beltDensity:.6,seed:9032};
-export function emptyCivilizations(){return {nations:[],cities:[],species:[],religions:[],conflicts:[],eras:[]};}
+export function emptyCivilizations(){return Object.fromEntries(['nations','cities','species','religions','conflicts','eras','characters','organizations','languages','technologies','trade','diplomacy','migration'].map(key=>[key,[]]));}
 export function normalizeStar(raw={}){
   raw=raw&&typeof raw==='object'?raw:{};
   return {name:str(raw.name,DEFAULT_STAR.name,55).trim()||DEFAULT_STAR.name,color:hex(raw.color,DEFAULT_STAR.color),
@@ -94,7 +97,7 @@ export function normalizeMoons(raw){
     return {id,name:str(m.name,'Lua',55).trim()||'Lua',size:validNum(m.size,.23,.08,.52),
       distance:validNum(m.distance,3.5,2.8,9),speed:validNum(m.speed,.7,0,3),
       inclination:validNum(m.inclination,8,-45,45),color:hex(m.color,'#a3b2cf'),
-      seed:Math.floor(validNum(m.seed,8362,0,2147483647))};
+      eccentricity:validNum(m.eccentricity,0,0,.72),kind:['rocky','ice','volcanic','artificial'].includes(m.kind)?m.kind:'rocky',seed:Math.floor(validNum(m.seed,8362,0,2147483647))};
   });
 }
 export function normalizeCivilizations(raw){
@@ -105,11 +108,14 @@ export function normalizeCivilizations(raw){
     result[key]=items.slice(0,200).filter(r=>r&&typeof r==='object').map(r=>{
       let id=str(r.id,'',90);if(!id||ids.has(id))id=uid();ids.add(id);
       const obj={id,name:str(r.name,'Sem nome',80).trim()||'Sem nome',description:str(r.description,'',10000)};
-      if(key==='nations')Object.assign(obj,{population:Math.round(validNum(r.population,0,0,1e12)),government:str(r.government,'',120),color:hex(r.color,'#f0bf75')});
+      if(key==='nations')Object.assign(obj,{population:Math.round(validNum(r.population,0,0,1e12)),government:str(r.government,'',120),color:hex(r.color,'#f0bf75'),capital:str(r.capital,'',100),flag:str(r.flag,'',60),economy:str(r.economy,'',200),language:str(r.language,'',100),founded:Math.round(validNum(r.founded,0,-10000,100000)),growth:validNum(r.growth,.12,-2,2),technology:validNum(r.technology,1,0,10),latitude:validNum(r.latitude,0,-90,90),longitude:validNum(r.longitude,0,-180,180)});
       if(key==='cities')Object.assign(obj,{population:Math.round(validNum(r.population,0,0,1e12)),nationId:str(r.nationId,'',90),latitude:validNum(r.latitude,0,-90,90),longitude:validNum(r.longitude,0,-180,180)});
       if(key==='species')Object.assign(obj,{population:Math.round(validNum(r.population,0,0,1e12)),habitat:str(r.habitat,'',150)});
       if(key==='religions')Object.assign(obj,{followers:Math.round(validNum(r.followers,0,0,1e12)),tradition:str(r.tradition,'',150)});
-      if(key==='conflicts')Object.assign(obj,{parties:str(r.parties,'',200),era:str(r.era,'',100),status:['Ativo','Encerrado','Latente'].includes(r.status)?r.status:'Latente'});
+      if(key==='conflicts')Object.assign(obj,{parties:str(r.parties,'',200),era:str(r.era,'',100),status:['Ativo','Encerrado','Latente'].includes(r.status)?r.status:'Latente',year:Math.round(validNum(r.year,0,-10000,100000)),endYear:Math.round(validNum(r.endYear,0,-10000,100000)),nationId:str(r.nationId,'',90),destinationId:str(r.destinationId,'',90),loss:validNum(r.loss,0,0,.9)});
+      if(['characters','organizations','languages','technologies','trade','diplomacy','migration'].includes(key))Object.assign(obj,{nationId:str(r.nationId,'',90),related:str(r.related,'',180),category:str(r.category,'',100),year:Math.round(validNum(r.year,0,-10000,100000)),latitude:validNum(r.latitude,0,-90,90),longitude:validNum(r.longitude,0,-180,180),endLatitude:validNum(r.endLatitude,0,-90,90),endLongitude:validNum(r.endLongitude,0,-180,180)});
+      if(key==='characters')Object.assign(obj,{parentA:str(r.parentA,'',90),parentB:str(r.parentB,'',90)});
+      if(key==='migration')Object.assign(obj,{destinationId:str(r.destinationId,'',90),people:Math.round(validNum(r.people,0,0,1e12))});
       if(key==='eras')Object.assign(obj,{start:Math.round(validNum(r.start,0,-1e9,1e9)),end:Math.round(validNum(r.end,0,-1e9,1e9))});
       return obj;
     });
@@ -117,7 +123,7 @@ export function normalizeCivilizations(raw){
   return result;
 }
 export function newMoon(index=0){
-  return {id:uid(),name:'Lua '+(index+1),size:.23,distance:Math.min(9,3.6+index*.65),speed:.7,inclination:8,color:'#a3b2cf',seed:Math.floor(Math.random()*2147483647)};
+  return {id:uid(),name:'Lua '+(index+1),size:.23,distance:Math.min(9,3.6+index*.65),speed:.7,inclination:8,eccentricity:0,kind:'rocky',color:'#a3b2cf',seed:Math.floor(Math.random()*2147483647)};
 }
 export function textureWidth(quality){return quality==='high'?1536:quality==='low'?768:1024;}
 export function latLon(u,v){return {latitude:Math.round((90-v*180)*100)/100,longitude:Math.round((u*360-180)*100)/100};}
